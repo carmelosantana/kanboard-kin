@@ -28,27 +28,61 @@ final class Contacts extends Base
             && checkdate($parts[2], $parts[3], $parts[1]);
     }
 
+    private const LIMITS = ['name'=>120, 'phone'=>60, 'email'=>254, 'birthday'=>10, 'occasion'=>80,
+        'special_day'=>10, 'weeks'=>2, 'next_day'=>10];
+
+    /** Field => message for a contact form; empty when it can be saved. */
+    public function errors(array $input): array
+    {
+        return $this->parse($input)[1];
+    }
+
     private function fields(array $input): array
     {
-        $values = [];
-        foreach (['name'=>120, 'phone'=>60, 'email'=>254, 'birthday'=>10, 'occasion'=>80,
-                  'special_day'=>10, 'weeks'=>2, 'next_day'=>10] as $field=>$max) {
-            if (!is_string($input[$field] ?? null) || mb_strlen($input[$field]) > $max
-                || preg_match('/[[:cntrl:]]/', $input[$field])) {
-                return [];
+        return $this->parse($input)[0];
+    }
+
+    private function text(mixed $value, int $max): bool
+    {
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= $max;
+    }
+
+    private function parse(array $input): array
+    {
+        $values = $errors = [];
+        foreach (self::LIMITS as $field=>$max) {
+            $value = $input[$field] ?? null;
+            if (!$this->text($value, $max) || preg_match('/[[:cntrl:]]/', $value)) {
+                $errors[$field] = t('Shorten this entry or remove unsupported characters.');
+                $value = '';
             }
-            $values[$field] = trim($input[$field]);
+            $values[$field] = trim($value);
         }
         $weeks = filter_var($values['weeks'], FILTER_VALIDATE_INT);
-        if ($values['name'] === '' || $weeks < 1 || $weeks > 52 || !$this->validDay($values['next_day'])
-            || ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL))
-            || ($values['birthday'] !== '' && (!$this->validDay($values['birthday']) || $values['birthday'] > $this->today()))
-            || ($values['occasion'] === '') !== ($values['special_day'] === '')
-            || ($values['special_day'] !== '' && !$this->validDay($values['special_day']))) {
-            return [];
+        if ($values['name'] === '') {
+            $errors['name'] ??= t('Enter a name.');
         }
-        $values['weeks'] = $weeks;
-        return $values;
+        if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = t('Enter a valid email address or leave it blank.');
+        }
+        if ($weeks === false || $weeks < 1 || $weeks > 52) {
+            $errors['weeks'] ??= t('Choose between 1 and 52 weeks.');
+        }
+        if (!$this->validDay($values['next_day'])) {
+            $errors['next_day'] ??= t('Choose a valid date.');
+        }
+        if ($values['birthday'] !== '' && (!$this->validDay($values['birthday']) || $values['birthday'] > $this->today())) {
+            $errors['birthday'] = t('Choose a past date or leave it blank.');
+        }
+        if ($values['special_day'] !== '' && !$this->validDay($values['special_day'])) {
+            $errors['special_day'] = t('Choose a valid date.');
+        } elseif ($values['occasion'] !== '' && $values['special_day'] === '') {
+            $errors['special_day'] ??= t('Choose the annual date or clear its name.');
+        } elseif ($values['occasion'] === '' && $values['special_day'] !== '') {
+            $errors['occasion'] ??= t('Name the annual date or clear it.');
+        }
+        $values['weeks'] = (int) $weeks;
+        return [$errors ? [] : $values, $errors];
     }
 
     public function add(array $input, string $key): int
@@ -92,7 +126,13 @@ final class Contacts extends Base
             $sql .= ' AND c.next_day<=?';
             $params[] = $dueBy;
         }
-        $sql .= ' ORDER BY c.next_day,c.name,c.id';
+        // Byte order on the lowered name, so SQLite, MariaDB and PostgreSQL agree whatever their collation.
+        $bytes = match (DB_DRIVER) {
+            'mysql' => ' COLLATE utf8mb4_bin',
+            'postgres' => ' COLLATE "C"',
+            default => '',
+        };
+        $sql .= ' ORDER BY c.next_day, LOWER(c.name)'.$bytes.', c.name'.$bytes.', c.id';
         if ($dueBy !== null) {
             $sql .= ' LIMIT 50 OFFSET '.max(0, $offset);
         }
@@ -172,20 +212,44 @@ final class Contacts extends Base
         return $query->rowCount() === 1;
     }
 
+    /** Field => message for an interaction; empty when it can be logged. */
+    public function logErrors(string $day, string $kind, string $note, string $next, bool $quick = false): array
+    {
+        $errors = [];
+        if (!$this->validDay($day) || $day > $this->today()) {
+            $errors['day'] = t('Choose today or an earlier date.');
+        } elseif ($quick && $day !== $this->today()) {
+            $errors['day'] = t('The day has changed. Review the refreshed list.');
+        }
+        if (!in_array($kind, self::KINDS, true)) {
+            $errors['kind'] = t('Choose how you were in touch.');
+        }
+        if (!$this->text($note, 2000) || str_contains($note, "\0")) {
+            $errors['note'] = t('Keep the note to 2000 characters and remove unsupported characters.');
+        }
+        if ($next !== '' && (!$this->validDay($next) || $next <= $day)) {
+            $errors['next_day'] = t('Choose a day after the interaction.');
+        }
+        return $errors;
+    }
+
     public function log(int $id, int $revision, string $day, string $kind, string $note = '',
                         string $next = '', bool $quick = false): bool
     {
-        $today = $this->today();
-        if (!$this->validDay($day) || $day > $today || ($quick && $day !== $today)
-            || !in_array($kind, self::KINDS, true) || mb_strlen($note) > 2000 || str_contains($note, "\0")
-            || ($next !== '' && (!$this->validDay($next) || $next <= $day))) {
+        if ($this->logErrors($day, $kind, $note, $next, $quick)) {
             return false;
         }
-        return $this->record($id, $revision, function ($person) use ($day, $kind, $note, $next, $id, $revision) {
-            $latest = $this->db->table('kin_interactions')->eq('contact_id', $id)->desc('happened')->findOneColumn('happened');
-            if ($day >= $latest) {
-                $next = $next ?: (new DateTimeImmutable($day))->modify('+'.$person['weeks'].' weeks')->format('Y-m-d');
-                if (!$this->db->table('kin_contacts')->eq('id', $id)->update(['next_day'=>$next])) {
+        $today = $this->today();
+        return $this->record($id, $revision, function ($person) use ($day, $kind, $note, $next, $id, $revision, $today) {
+            $latest = (string) $this->db->table('kin_interactions')->eq('contact_id', $id)->desc('happened')->findOneColumn('happened');
+            // Today, or newer than every logged day, starts a new interval. A past day never pulls the
+            // automatic date earlier; an entry on or before the latest logged day leaves the schedule alone.
+            if ($day === $today || $day > $latest) {
+                $planned = $next ?: (new DateTimeImmutable($day))->modify('+'.$person['weeks'].' weeks')->format('Y-m-d');
+                if ($next === '' && $day < $today) {
+                    $planned = max($planned, $person['next_day']);
+                }
+                if (!$this->db->table('kin_contacts')->eq('id', $id)->update(['next_day'=>$planned])) {
                     return false;
                 }
             }
@@ -194,6 +258,43 @@ final class Contacts extends Base
                 'kind'=>$kind, 'note'=>trim($note), 'previous_day'=>$person['next_day'],
             ]);
         });
+    }
+
+    /** True when the write right after $revision was this very interaction (a repeated submit). */
+    public function alreadyLogged(int $id, int $revision, string $day, string $kind, string $note): bool
+    {
+        $person = $this->person($id);
+        if (!$person || $person['revision'] !== $revision + 1 || !$this->text($note, 2000)) {
+            return false;
+        }
+        $event = $this->db->table('kin_interactions')->eq('contact_id', $id)->eq('revision', $revision + 1)->findOne();
+        return $event && $event['happened'] === $day && $event['kind'] === $kind && $event['note'] === trim($note);
+    }
+
+    /** True when the write right after $revision left the contact exactly as posted. */
+    public function alreadySaved(int $id, int $revision, array $input): bool
+    {
+        $person = $this->person($id);
+        $values = $this->fields($input);
+        if (!$person || !$values || $person['revision'] !== $revision + 1) {
+            return false;
+        }
+        foreach ($values as $field=>$value) {
+            if ((string) $person[$field] !== (string) $value) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The latest interaction when it is still the last write, so it can be undone. */
+    public function undoable(int $id): array
+    {
+        $person = $this->person($id);
+        if (!$person) {
+            return [];
+        }
+        return $this->db->table('kin_interactions')->eq('contact_id', $id)->eq('revision', $person['revision'])->findOne() ?: [];
     }
 
     public function undo(int $id, int $revision): bool

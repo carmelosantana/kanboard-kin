@@ -16,11 +16,25 @@ $empty = !$due && !$later;
         <?php if (!$empty): ?>
             <input hidden type="search" class="kin-filter" placeholder="<?= t('Find a contact') ?>" aria-label="<?= t('Find a contact') ?>">
         <?php endif ?>
-        <details class="kin-add" <?= $empty ? 'open' : '' ?>>
+        <details class="kin-add"<?= $empty || $contactDraft ? ' open' : '' ?>>
             <summary><?= t('Add contact') ?></summary>
-            <?= $this->render('Kin:kin/editor', compact('update', 'today')) ?>
+            <?= $this->render('Kin:kin/editor', compact('update', 'today', 'contactDraft', 'contactErrors')) ?>
         </details>
     </div>
+    <?php if ($undo): ?>
+        <div class="kin-undo kin-box" role="status">
+            <span><?= t('%s with %s logged.', t($undo['event']['kind']), $undo['person']['name']) ?></span>
+            <form method="post" action="<?= $update ?>">
+                <?= $this->form->csrf() ?>
+                <input type="hidden" name="id" value="<?= $undo['person']['id'] ?>">
+                <input type="hidden" name="revision" value="<?= $undo['person']['revision'] ?>">
+                <input type="hidden" name="from" value="list">
+                <button name="intent" value="undo" aria-label="<?= $this->text->e(t('Undo %s with %s', t($undo['event']['kind']), $undo['person']['name'])) ?>">
+                    <i class="fa fa-undo" aria-hidden="true"></i> <?= t('Undo') ?>
+                </button>
+            </form>
+        </div>
+    <?php endif ?>
     <?php if (!$empty): ?>
     <div class="kin-layout">
         <div>

@@ -9,9 +9,9 @@ Use Kanboard 1.2.47 or later with PHP 8.4 or later. Extract the ZIP into the Kan
 ## Keep in touch
 
 1. Choose **Add contact**. Enter a name, the first follow-up date and the number of weeks between conversations. The defaults are today and four weeks. Phone, email, birthday and one named annual date are optional.
-2. After a call, tap **Log call** on the due list. This records today's call and moves the person to **Coming up**. It does not place a phone call. Open the person's name to undo the last log before making another change.
-3. For a dated call, visit, message or email, open the name and use **Log an interaction**. Add a private note or specify a later follow-up day. Older entries leave the current schedule alone. An interaction on or after the latest logged day starts a new interval. Editing the interval keeps the displayed next date unless you change it.
-4. To create a board task, open **Create a project task**. Choose an active project and review the title. **Create task** submits that title and opens the native task in the first column where you can create tasks.
+2. After a call, tap **Log call** on the due list. This records today's call and moves the person to **Coming up**. It does not place a phone call. **Undo** appears at the top of the list right after the call; the person's history also offers it until another change is made.
+3. For a dated call, visit, message or email, open the name and use **Log an interaction**. Add a private note or specify a later follow-up day. An interaction dated today or after the latest logged day starts a new interval. A past-dated entry never moves the automatic next date earlier, and entries on or before the latest logged day leave the schedule alone. Editing the interval keeps the displayed next date unless you change it.
+4. To create a board task, open **Create a project task**. Choose an active project; each choice shows the column the task will land in, the first where you can create tasks. Review the title. **Create task** submits it and opens the native task.
 
 Reminders appear in Kin when you open it. The dates panel includes today and the next 30 days. February 29 falls on February 28 in common years. Kin uses your Kanboard time zone with the instance setting as fallback. Travel does not rewrite logged calendar days. Reload before using a quick call form left open overnight.
 
@@ -29,7 +29,7 @@ Use a personal JSON-RPC token. Application-wide tokens and inactive accounts are
 
 | Method | Parameters | Returned | Excluded |
 |---|---|---|---|
-| `getMyFollowUps` | Optional nonnegative integer `offset`, default 0 | Up to 50 contacts due today or earlier, ordered by next date, name and id. Each row has `id`, `name`, `last_day` (nullable), `next_day` and `weeks`. Dates use YYYY-MM-DD. | Other owners, future reminders, email, phone, occasions, birthdays, notes, task data, credentials and internal keys |
+| `getMyFollowUps` | Optional nonnegative integer `offset`, default 0 | Up to 50 contacts due today or earlier, ordered by next date, name (lowercased, byte order) and id. Each row has `id`, `name`, `last_day` (nullable), `next_day` and `weeks`. Dates use YYYY-MM-DD. | Other owners, future reminders, email, phone, occasions, birthdays, notes, task data, credentials and internal keys |
 
 ## Development
 

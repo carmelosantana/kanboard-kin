@@ -6,3 +6,7 @@
 - Log a call from the due list or record dated conversations and private notes with a custom next date.
 - Preview and create a native project task with an editable title.
 - Expose due contacts through the personal, read-only `getMyFollowUps` method.
+- Undo a quick call straight from the list. A double tap logs once.
+- Keep typed contacts and notes, with a message at each field, when a save is rejected or the contact changed in another tab.
+- Backfilled interactions never pull the next follow-up earlier. Names sort the same on SQLite, MariaDB and PostgreSQL. Invalid UTF-8 is rejected.
+- Show the destination column in the task preview.

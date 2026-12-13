@@ -1,4 +1,31 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // One submit per form: a double tap must not post twice. The buttons are disabled after the
+    // submit event, so the clicked button's intent is still part of the form data.
+    const forms = document.querySelectorAll('.kin form');
+    for (const form of forms) {
+        form.addEventListener('submit', event => {
+            if (form.dataset.sent) {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.sent = '1';
+            setTimeout(() => { for (const button of form.querySelectorAll('button')) button.disabled = true; });
+        });
+    }
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        for (const form of forms) {
+            delete form.dataset.sent;
+            for (const button of form.querySelectorAll('button')) button.disabled = false;
+        }
+    });
+    // A rejected form comes back with what was typed; start at the first problem.
+    const problem = document.querySelector('.kin [aria-invalid="true"], .kin .kin-alert');
+    if (problem) {
+        problem.closest('details')?.setAttribute('open', '');
+        problem.scrollIntoView({block: 'center'});
+        (problem.matches('.kin-alert') ? problem.closest('form').querySelector('textarea, input:not([type=hidden])') : problem)?.focus({preventScroll: true});
+    }
     // Keep partially completed entries in the form when a related field needs attention.
     const editor = document.querySelector('.kin-editor');
     if (editor) {

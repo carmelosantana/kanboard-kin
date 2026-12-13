@@ -89,6 +89,18 @@
     color: var(--primary-foreground, white);
 }
 .kin .fa { margin-inline-end: 4px; }
+.kin .kin-error { display: block; margin-top: 4px; color: var(--destructive, var(--color-error, #ab3434)); font-size: .87rem; font-weight: 600; }
+.kin [aria-invalid="true"] { border-color: var(--destructive, var(--color-error, #ab3434)); border-width: 2px; }
+.kin .kin-alert {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius, 8px);
+    border: 1px solid var(--destructive, var(--color-error, #ab3434));
+    font-weight: 550;
+}
+.kin .kin-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 22px; padding-block: 10px; }
+.kin .kin-undo form { flex-shrink: 0; }
+.kin button:disabled { opacity: .6; cursor: progress; }
 .kin :focus-visible { outline: 2px solid var(--kin-ink); outline-offset: 3px; }
 @media (max-width: 760px) {
     .kin { padding: 0 4px; margin-top: 12px; }

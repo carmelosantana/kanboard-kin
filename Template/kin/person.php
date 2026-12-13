@@ -6,6 +6,13 @@ $fields = function () use ($person) { ?>
     <input type="hidden" name="revision" value="<?= $person['revision'] ?>">
 <?php };
 $format = fn ($day) => (new DateTimeImmutable($day))->format('M j, Y');
+$entry = $logDraft + ['kind'=>'Call', 'day'=>$today, 'note'=>'', 'next_day'=>''];
+// Field-level errors for the log and task forms, tied to their inputs.
+$problems = ['log'=>$logErrors, 'task'=>$taskErrors];
+$bad = fn ($form, $field) => isset($problems[$form][$field])
+    ? ' aria-invalid="true" aria-describedby="kin-'.$form.'-'.$field.'-error"' : '';
+$why = fn ($form, $field) => isset($problems[$form][$field])
+    ? '<span class="kin-error" id="kin-'.$form.'-'.$field.'-error">'.$this->text->e($problems[$form][$field]).'</span>' : '';
 ?>
 <main class="kin">
     <div class="kin-line">
@@ -23,16 +30,20 @@ $format = fn ($day) => (new DateTimeImmutable($day))->format('M j, Y');
                 <h2><?= t('Log an interaction') ?></h2>
                 <form class="kin-grid kin-log" method="post" action="<?= $update ?>">
                     <?php $fields() ?>
+                    <?php if (isset($logErrors['form'])): ?>
+                        <p class="kin-alert kin-wide" role="alert"><?= $this->text->e($logErrors['form']) ?></p>
+                    <?php endif ?>
                     <label><?= t('How') ?>
-                        <select name="kind">
+                        <select name="kind"<?= $bad('log', 'kind') ?>>
                             <?php foreach (Contacts::KINDS as $kind): ?>
-                                <option value="<?= $kind ?>"><?= t($kind) ?></option>
+                                <option value="<?= $kind ?>"<?= $entry['kind'] === $kind ? ' selected' : '' ?>><?= t($kind) ?></option>
                             <?php endforeach ?>
                         </select>
+                        <?= $why('log', 'kind') ?>
                     </label>
-                    <label><?= t('When') ?><input type="date" name="day" required value="<?= $today ?>" max="<?= $today ?>"></label>
-                    <label class="kin-wide"><?= t('Private note') ?><textarea name="note" rows="2" maxlength="2000"></textarea></label>
-                    <label class="kin-wide"><?= t('Next follow-up (optional)') ?><input type="date" name="next_day"></label>
+                    <label><?= t('When') ?><input type="date" name="day" required value="<?= $this->text->e($entry['day']) ?>" max="<?= $today ?>"<?= $bad('log', 'day') ?>><?= $why('log', 'day') ?></label>
+                    <label class="kin-wide"><?= t('Private note') ?><textarea name="note" rows="2" maxlength="2000"<?= $bad('log', 'note') ?>><?= $this->text->e($entry['note']) ?></textarea><?= $why('log', 'note') ?></label>
+                    <label class="kin-wide"><?= t('Next follow-up (optional)') ?><input type="date" name="next_day" value="<?= $this->text->e($entry['next_day']) ?>"<?= $bad('log', 'next_day') ?>><?= $why('log', 'next_day') ?></label>
                     <span class="kin-wide kin-hint"><?= t('Leave blank to use the usual interval. Older entries keep the current schedule.') ?></span>
                     <button class="kin-wide kin-primary" name="intent" value="log"><?= t('Save interaction') ?></button>
                 </form>
@@ -65,26 +76,27 @@ $format = fn ($day) => (new DateTimeImmutable($day))->format('M j, Y');
                         <?= $this->text->e(in_array($key, ['birthday','special_day'], true) ? $format($person[$key]) : $person[$key]) ?></p>
                     <?php endif ?>
                 <?php endforeach ?>
-                <details class="kin-edit">
+                <details class="kin-edit"<?= $contactDraft ? ' open' : '' ?>>
                     <summary><?= t('Edit contact') ?></summary>
-                    <?= $this->render('Kin:kin/editor', compact('update', 'person', 'today')) ?>
+                    <?= $this->render('Kin:kin/editor', compact('update', 'person', 'today', 'contactDraft', 'contactErrors')) ?>
                 </details>
             </div>
-            <details class="kin-task kin-box">
+            <details class="kin-task kin-box"<?= $taskDraft ? ' open' : '' ?>>
                 <summary><?= t('Create a project task') ?></summary>
                 <?php if ($projects): ?>
                     <p><?= t('Anyone who can see this task will see your title and you as creator. Kin keeps the contact, dates and notes private.') ?></p>
                     <form method="post" action="<?= $update ?>" class="kin-grid">
                         <?php $fields() ?>
-                        <label><?= t('Project') ?>
+                        <label><?= t('Project and column') ?>
                             <select name="project" required>
                                 <option value=""><?= t('Choose a project') ?></option>
-                                <?php foreach ($projects as $projectId=>$name): ?>
-                                    <option value="<?= (int)$projectId ?>"><?= $this->text->e($name) ?></option>
+                                <?php foreach ($projects as $projectId=>$target): ?>
+                                    <option value="<?= (int)$projectId ?>"<?= ($taskDraft['project'] ?? 0) === (int)$projectId ? ' selected' : '' ?>><?= t('%s › %s', $target['name'], $target['column']) ?></option>
                                 <?php endforeach ?>
                             </select>
                         </label>
-                        <label><?= t('Title the project sees') ?><input type="text" name="title" required maxlength="120" value="<?= t('Follow up') ?>"></label>
+                        <span class="kin-hint"><?= t('The task lands in the first column where you can create tasks.') ?></span>
+                        <label><?= t('Title the project sees') ?><input type="text" name="title" required maxlength="120" value="<?= $this->text->e($taskDraft['title'] ?? t('Follow up')) ?>"<?= $bad('task', 'title') ?>><?= $why('task', 'title') ?></label>
                         <button class="kin-primary" name="intent" value="task"><?= t('Create task') ?></button>
                     </form>
                 <?php else: ?>
