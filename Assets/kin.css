@@ -1,0 +1,106 @@
+.kin {
+    --kin-edge: var(--border, var(--table-border-color, #d4dce2));
+    --kin-ink: var(--foreground, var(--color-primary, #192e36));
+    --kin-paper: var(--card, var(--body-background-color, #fff));
+    --kin-muted: var(--muted-foreground, var(--color-primary, #53636b));
+    --kin-action: var(--primary, #146456);
+    max-width: 960px;
+    margin: 22px auto 6rem;
+    padding: 0 12px;
+    color: var(--kin-ink);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.kin * { box-sizing: border-box; }
+.kin [hidden] { display: none !important; }
+.kin :is(h1,h2,p,form) { margin: 0; padding: 0; }
+.kin h1 { font-size: 1.65rem; font-weight: 650; line-height: 1.3; }
+.kin h2 { font-size: 1.08rem; font-weight: 600; }
+.kin p { margin: 6px 0 12px; }
+.kin a { color: var(--kin-ink); font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.kin :is(button,summary,a):hover { text-decoration: underline; }
+.kin .kin-hint { color: var(--kin-muted); font-size: .87rem; }
+.kin .kin-when { font-size: .91rem; margin-top: 3px; }
+.kin .kin-line, .kin .kin-tools, .kin .kin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.kin .kin-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(275px, 1fr); gap: 32px; align-items: start; }
+.kin .kin-tools { margin: 18px 0 24px; align-items: start; }
+.kin .kin-tools:has([open]) { flex-direction: column; }
+.kin .kin-add[open] { width: 100%; max-width: 640px; }
+.kin .kin-box, .kin .kin-add[open] {
+    border: 1px solid var(--kin-edge);
+    background: var(--kin-paper);
+    border-radius: var(--radius, 12px);
+    padding: 18px;
+}
+.kin .kin-row, .kin .kin-event, .kin .kin-date { padding: 16px 0; border-bottom: 1px solid var(--kin-edge); }
+.kin .kin-name { font-size: 1.1rem; text-decoration: none; }
+.kin .kin-open { font-size: .89rem; padding: 12px 0; white-space: nowrap; }
+.kin .kin-row form { flex-shrink: 0; }
+.kin .kin-later, .kin .kin-history { margin-top: 26px; }
+.kin .kin-count {
+    display: inline-block;
+    min-width: 26px;
+    text-align: center;
+    margin-inline-start: 4px;
+    font-size: .85rem;
+    border-radius: 15px;
+    border: 1px solid var(--kin-edge);
+}
+.kin .kin-due time, .kin .kin-next { font-weight: 650; }
+.kin .kin-date { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; }
+.kin .kin-date:last-child { border: none; padding-bottom: 0; }
+.kin .kin-date time { font-size: .9rem; font-weight: 600; }
+.kin summary { cursor: pointer; font-weight: 550; line-height: 44px; }
+.kin .kin-task { margin-top: 14px; padding-block: 6px; }
+.kin .kin-delete { margin-top: 10px; padding-inline: 18px; }
+.kin .kin-delete button { border-color: var(--destructive, var(--color-error, #ab3434)); }
+.kin .kin-detail h2 { margin-bottom: 12px; }
+.kin .kin-detail { margin-top: 22px; }
+.kin .kin-note { white-space: pre-wrap; margin-top: 4px; }
+.kin .kin-line + h1 { margin-top: 18px; }
+.kin .kin-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0 6px; }
+.kin .kin-grid .kin-wide { grid-column: 1 / -1; }
+.kin aside .kin-grid { grid-template-columns: minmax(0,1fr); }
+.kin label { font-size: .91rem; margin: 0; min-width: 0; }
+.kin :is(input,textarea,select), .kin button {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    border-radius: var(--radius, 8px);
+    border: 1px solid var(--input, var(--kin-edge));
+    background: var(--kin-paper);
+    color: var(--kin-ink);
+    font-size: 16px;
+}
+.kin .kin-log textarea { height: 5.5rem; resize: vertical; }
+.kin input.kin-filter { margin: 0; max-width: 410px; }
+.kin button { cursor: pointer; margin: 0; font-size: .94rem; padding-inline: 16px; font-weight: 600; }
+.kin .kin-primary, .kin .kin-due .kin-count {
+    background: var(--kin-action);
+    border-color: transparent;
+    color: var(--primary-foreground, white);
+}
+.kin .fa { margin-inline-end: 4px; }
+.kin :focus-visible { outline: 2px solid var(--kin-ink); outline-offset: 3px; }
+@media (max-width: 760px) {
+    .kin { padding: 0 4px; margin-top: 12px; }
+    .kin .kin-layout { grid-template-columns: minmax(0,1fr); gap: 22px; }
+    .kin .kin-tools { margin: 12px 0 18px; }
+    .kin .kin-add summary { white-space: nowrap; }
+    .kin .kin-box, .kin .kin-add[open] { padding: 12px; }
+    .kin .kin-task { padding-block: 2px; }
+    .kin .kin-editor { grid-template-columns: minmax(0,1fr); }
+    .kin h1 { font-size: 1.38rem; }
+    .kin button { padding-inline: 12px; }
+}
+@media (max-width: 420px) {
+    .kin .kin-log { grid-template-columns: minmax(0,1fr); }
+}
