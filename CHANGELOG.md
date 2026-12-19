@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A second request that repeats installation now skips existing tables and indexes.
+
 ## 0.1.0 — 2026-12-13
 
 - Add a private address book with birthdays, annual dates and weekly reach-out intervals.
