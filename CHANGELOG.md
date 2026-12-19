@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.2.0 — 2026-12-19
 
 - Agents can list who is due, look up, add and update your own contacts and log a conversation over MCP with `kin_read` and `kin_write`. Needs McpServer 0.7.0.
 - A second request that repeats installation now skips existing tables and indexes.
