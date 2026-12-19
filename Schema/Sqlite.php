@@ -5,7 +5,7 @@ const VERSION = 1;
 
 function version_1(\PDO $pdo): void
 {
-    $pdo->exec('CREATE TABLE kin_contacts (
+    $pdo->exec('CREATE TABLE IF NOT EXISTS kin_contacts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
         request_key CHAR(32) NOT NULL,
@@ -21,8 +21,8 @@ function version_1(\PDO $pdo): void
         UNIQUE (user_id, request_key),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )');
-    $pdo->exec('CREATE INDEX kin_due ON kin_contacts(user_id, next_day)');
-    $pdo->exec('CREATE TABLE kin_interactions (
+    $pdo->exec('CREATE INDEX IF NOT EXISTS kin_due ON kin_contacts(user_id, next_day)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS kin_interactions (
         contact_id INTEGER NOT NULL,
         revision INTEGER NOT NULL,
         happened CHAR(10) NOT NULL,
@@ -32,5 +32,5 @@ function version_1(\PDO $pdo): void
         PRIMARY KEY (contact_id, revision),
         FOREIGN KEY (contact_id) REFERENCES kin_contacts(id) ON DELETE CASCADE
     )');
-    $pdo->exec('CREATE INDEX kin_latest ON kin_interactions(contact_id, happened)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS kin_latest ON kin_interactions(contact_id, happened)');
 }

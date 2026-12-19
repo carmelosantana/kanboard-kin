@@ -5,6 +5,7 @@ use Kanboard\Core\Plugin\Base;
 use Kanboard\Plugin\Kin\Api\Procedure;
 use Kanboard\Plugin\Kin\Model\Contacts;
 use Kanboard\Plugin\Kin\Model\FollowUp;
+use Kanboard\Plugin\Kin\Model\McpTools;
 
 class Plugin extends Base
 {
@@ -33,6 +34,12 @@ class Plugin extends Base
                 $this->hook->on('template:layout:'.$type, ['template'=>'plugins/Kin/Assets/kin.'.$type]);
             }
         }
+    }
+
+    /** Local handlers behind mcp-tools.json, called by McpServer when it is installed. */
+    public function getMcpHandlers(): array
+    {
+        return (new McpTools($this->container))->handlers();
     }
 
     public function getPluginName() { return 'Kin'; }
